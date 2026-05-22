@@ -1,0 +1,105 @@
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.io.FileWriter;
+import java.io.IOException;
+
+class Message {
+  private String messageID;
+  private String recipient;
+  private String content;
+  private String messageHash;
+  private static List<Message> sentMessages = new ArrayList<>();
+
+  public Message(String messageID, String recipient, String content) {
+        this.messageID = messageID;
+        this.recipient = recipient;
+        this.content = content;
+        this.messageHash = createMessageHash();
+    }
+
+   public boolean checkMessageID() {
+     return messageID.length() <= 10;
+   }
+
+   public String checkRecipientCell() {
+           if (recipient.length() <= 10 && recipient.startsWith("+27")) {
+           return "Valid recipient number.";
+     } else {
+       return "Invalid recipient number.";
+       }
+    }
+
+    public String createMessageHash() {
+       try {
+           MessageDigest digest = MessageDigest.getInstance("SHA-256");
+           byte[] hash = digest.digest((messageID + recipient + content).getBytes());
+         StringBuilder hexString = new StringBuilder();
+           for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+       } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException(e);
+       }
+    }
+
+    public String sentMessage() {
+        Scanner scanner = new Scanner(System.in);
+        System.out.println("Choose an action: 1. Send 2. Discard 3. Store");
+        int choice = scanner.nextInt();
+        switch (choice) {
+            case 1:
+           sentMessages.add(this);
+               return "Message successfully sent.";
+            case 2:
+               return "Press 0 to delete the message.";
+            case 3:
+               storeMessage();
+             return "Message successfully stored.";
+            default:
+                return "Invalid choice.";
+         }
+   }
+
+    public void printMessages() {
+         for (Message message : sentMessages) {
+           System.out.println("Message ID: " + message.messageID + ", Hash: " + message.messageHash +", Recipient: " + message.recipient + ", Content: " + message.content);
+        }
+   }
+
+   public int returnTotalMessages() {
+      return sentMessages.size();
+    }
+
+    public void storeMessage() {
+       Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        try (FileWriter writer = new FileWriter("messages.json", true)) {
+             gson.toJson(this, writer);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+   }
+}
+
+public class MessagingSystem {
+    public static void main(String[] args) {
+     Message message1 = new Message("msg1", "+27718693002", "Hello, this is a test message.");
+     if (message1.checkMessageID() && message1.checkRecipientCell().equals("Valid recipient number.")) {
+  System.out.println(message1.sentMessage());
+           message1.printMessages();
+            System.out.println("Total messages sent: " + message1.returnTotalMessages());
+        }
+        
+        Message message2 = new Message("msg2", "+27712345678", "Another test message.");
+        if (message2.checkMessageID() && message2.checkRecipientCell().equals("Valid recipient number.")) {
+            System.out.println(message2.sentMessage());
+            message2.printMessages();
+            System.out.println("Total messages sent: " + message2.returnTotalMessages());
+       }
+    }
+}
